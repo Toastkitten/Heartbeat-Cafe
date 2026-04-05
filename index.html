@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>洞心咖啡</title>
+  <style>
+    :root {
+      --primary:      #2c1810;
+      --accent:       #c8860a;
+      --accent-light: #f5e6c8;
+      --bg:           #fdf6ed;
+      --card-bg:      #ffffff;
+      --text:         #2c1810;
+      --text-muted:   #8a7060;
+      --border:       #e8d5b7;
+      --shadow:       rgba(44, 24, 16, 0.1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 1.75rem 2rem 1.5rem;
+      text-align: center;
+    }
+    header h1 {
+      font-size: 2rem;
+      letter-spacing: 0.2em;
+      font-weight: 700;
+    }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      background: var(--primary);
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 0.9rem 1rem;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: rgba(255,255,255,0.5);
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+    }
+    .tab-btn:hover { color: rgba(255,255,255,0.85); }
+    .tab-btn.active {
+      color: #fff;
+      border-bottom-color: var(--accent);
+      background: rgba(255,255,255,0.06);
+    }
+
+    /* ── Tab content ── */
+    .tab-content { display: none; padding: 2rem 1.5rem; }
+    .tab-content.active { display: block; }
+
+    /* ── Loading ── */
+    .loading { text-align: center; padding: 4rem 1rem; color: var(--text-muted); }
+    .spinner {
+      width: 44px; height: 44px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto 1rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Error ── */
+    .error-box {
+      background: #fff0f0;
+      border: 1px solid #f5c6c6;
+      border-radius: 10px;
+      padding: 1.5rem;
+      color: #a00;
+      text-align: center;
+      max-width: 500px;
+      margin: 3rem auto;
+    }
+    .error-box code {
+      display: block;
+      font-size: 0.82rem;
+      background: #ffe8e8;
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      margin-top: 0.75rem;
+      word-break: break-all;
+    }
+
+    /* ── Category section ── */
+    .category-block {
+      max-width: 1100px;
+      margin: 0 auto 2.5rem;
+    }
+    .category-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 0.1em;
+      margin-bottom: 1rem;
+    }
+    .category-title::before {
+      content: '';
+      display: inline-block;
+      width: 4px;
+      height: 1.1em;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+    .category-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Menu grid ── */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 1rem;
+    }
+    .dish-card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 1.25rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      border: 2px solid var(--border);
+      box-shadow: 0 2px 8px var(--shadow);
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+      user-select: none;
+    }
+    .dish-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 28px var(--shadow);
+      border-color: var(--accent);
+    }
+    .dish-card:active { transform: scale(0.97); }
+    .dish-card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .dish-card small {
+      display: block;
+      margin-top: 0.4rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(3px);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      animation: fadeIn 0.18s ease;
+    }
+    .modal-overlay.open { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal {
+      background: var(--card-bg);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 580px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 0;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      animation: slideUp 0.22s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem 1.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--card-bg);
+      border-radius: 18px 18px 0 0;
+      z-index: 1;
+    }
+    .modal-header h2 {
+      font-size: 1.4rem;
+      color: var(--primary);
+      letter-spacing: 0.05em;
+    }
+    .close-btn {
+      background: var(--bg);
+      border: none;
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .close-btn:hover { background: var(--border); color: var(--text); }
+
+    .modal-body { padding: 1.25rem 1.75rem 1.75rem; }
+
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+      margin-top: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .section-label:first-child { margin-top: 0; }
+    .section-label::before {
+      content: '';
+      display: inline-block;
+      width: 3px; height: 14px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .ingredients-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+    }
+    .tag {
+      background: var(--accent-light);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.3rem 0.85rem;
+      font-size: 0.9rem;
+      color: var(--primary);
+    }
+
+    .steps-list { list-style: none; }
+    .steps-list li {
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+      padding: 0.6rem 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .steps-list li:last-child { border-bottom: none; }
+    .step-num {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 50%;
+      min-width: 26px; height: 26px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .no-data {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-style: italic;
+    }
+
+    /* ── Prep list ── */
+    .prep-wrapper {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .prep-item {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 1.5rem 1.75rem;
+      margin-bottom: 1rem;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+    .prep-item-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid var(--accent-light);
+    }
+    .prep-item-header h3 {
+      font-size: 1.2rem;
+      color: var(--primary);
+      letter-spacing: 0.05em;
+    }
+    .prep-num-badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.78rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      header h1 { font-size: 1.5rem; }
+      .tab-content { padding: 1.25rem 1rem; }
+      .menu-grid { grid-template-columns: repeat(2, 1fr); }
+      .modal-header h2 { font-size: 1.2rem; }
+      .modal-header { padding: 1.25rem 1.25rem 0.9rem; }
+      .modal-body { padding: 1rem 1.25rem 1.5rem; }
+      .prep-item { padding: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>洞心咖啡</h1>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('menu', this)">菜單</button>
+  <button class="tab-btn"        onclick="switchTab('prep',  this)">備料</button>
+</div>
+
+<!-- ── 菜單頁 ── -->
+<div id="tab-menu" class="tab-content active">
+  <div class="loading" id="menu-loading">
+    <div class="spinner"></div>
+    <p>載入菜單中…</p>
+  </div>
+  <div id="menu-content"></div>
+</div>
+
+<!-- ── 備料頁 ── -->
+<div id="tab-prep" class="tab-content">
+  <div class="loading" id="prep-loading">
+    <div class="spinner"></div>
+    <p>載入備料資訊中…</p>
+  </div>
+  <div class="prep-wrapper" id="prep-content"></div>
+</div>
+
+<!-- ── Modal ── -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <h2 id="modal-title"></h2>
+      <button class="close-btn" onclick="closeModal()" aria-label="關閉">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="section-label">食材</div>
+      <div class="ingredients-list" id="modal-ingredients"></div>
+      <div class="section-label" style="margin-top:1.5rem">製作步驟</div>
+      <ol class="steps-list" id="modal-steps"></ol>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ═══════════════════════════════════════════════
+  //  ★ 設定區 ★
+  // ═══════════════════════════════════════════════
+  const SPREADSHEET_ID = '16KINJ7cRel8_Mo6OXwhh7vilE_vZnjiDhvkpZWIERJw';
+  const SHEET_NAME     = '工作表1';
+  // ═══════════════════════════════════════════════
+
+  // dishes 陣列，每筆包含 { name, page, category, ingredients, steps }
+  let dishes = [];
+  // 全域 index map，供 Modal 使用
+  let menuDishes = [];
+
+  // ── 取得資料 ──────────────────────────────────
+  async function fetchSheetData() {
+    const url =
+      `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}` +
+      `/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.text();
+  }
+
+  // ── 解析 CSV ──────────────────────────────────
+  function parseCSVLine(line) {
+    const result = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
+        else inQuotes = !inQuotes;
+      } else if (ch === ',' && !inQuotes) {
+        result.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    result.push(current.trim());
+    return result;
+  }
+
+  function parseCSV(csv) {
+    const lines = csv.trim().split('\n');
+    return lines
+      .slice(1) // 跳過標題列
+      .map(line => {
+        const cols = parseCSVLine(line);
+        const name = cols[0] || '';
+        if (!name) return null;
+        // 欄位對應：A=名稱 B=頁面 C=類別 D-J=材料1-7 K-AA=步驟1-17
+        const page        = cols[1] || '';
+        const category    = cols[2] || '未分類';
+        const ingredients = cols.slice(3, 10).filter(Boolean);  // D–J
+        const steps       = cols.slice(10, 27).filter(Boolean); // K–AA
+        return { name, page, category, ingredients, steps };
+      })
+      .filter(Boolean);
+  }
+
+  // ── 依類別分組 ────────────────────────────────
+  function groupByCategory(items) {
+    const order = [];
+    const map = {};
+    for (const item of items) {
+      const cat = item.category || '未分類';
+      if (!map[cat]) { map[cat] = []; order.push(cat); }
+      map[cat].push(item);
+    }
+    return order.map(cat => ({ category: cat, items: map[cat] }));
+  }
+
+  // ── 渲染菜單 ──────────────────────────────────
+  function renderMenu() {
+    menuDishes = dishes.filter(d => d.page === '菜單');
+    const groups = groupByCategory(menuDishes);
+    const content = document.getElementById('menu-content');
+
+    if (menuDishes.length === 0) {
+      content.innerHTML = '<p class="no-data" style="text-align:center;padding:3rem">尚無菜單資料</p>';
+      return;
+    }
+
+    content.innerHTML = groups.map(group => `
+      <div class="category-block">
+        <div class="category-title">${escHtml(group.category)}</div>
+        <div class="menu-grid">
+          ${group.items.map(d => {
+            const idx = menuDishes.indexOf(d);
+            return `
+              <div class="dish-card" onclick="openModal(${idx})" tabindex="0"
+                   onkeydown="if(event.key==='Enter')openModal(${idx})">
+                <h3>${escHtml(d.name)}</h3>
+                <small>${d.ingredients.length} 種食材 · ${d.steps.length} 個步驟</small>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ── 渲染備料 ──────────────────────────────────
+  function renderPrep() {
+    const prepDishes = dishes.filter(d => d.page === '備料');
+    const groups = groupByCategory(prepDishes);
+    const content = document.getElementById('prep-content');
+
+    if (prepDishes.length === 0) {
+      content.innerHTML = '<p class="no-data" style="text-align:center;padding:3rem">尚無備料資料</p>';
+      return;
+    }
+
+    let num = 1;
+    content.innerHTML = groups.map(group => `
+      <div class="category-block" style="max-width:860px">
+        <div class="category-title">${escHtml(group.category)}</div>
+        ${group.items.map(d => `
+          <div class="prep-item">
+            <div class="prep-item-header">
+              <span class="prep-num-badge">${String(num++).padStart(2, '0')}</span>
+              <h3>${escHtml(d.name)}</h3>
+            </div>
+
+            <div class="section-label">食材</div>
+            ${d.ingredients.length
+              ? `<div class="ingredients-list">
+                   ${d.ingredients.map(ing => `<span class="tag">${escHtml(ing)}</span>`).join('')}
+                 </div>`
+              : '<p class="no-data">（無食材資料）</p>'}
+
+            ${d.steps.length ? `
+              <div class="section-label" style="margin-top:1.25rem">製作步驟</div>
+              <ol class="steps-list">
+                ${d.steps.map((s, si) => `
+                  <li>
+                    <span class="step-num">${si + 1}</span>
+                    <span>${escHtml(s)}</span>
+                  </li>`).join('')}
+              </ol>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+  }
+
+  // ── Modal ──────────────────────────────────────
+  function openModal(index) {
+    const d = menuDishes[index];
+    document.getElementById('modal-title').textContent = d.name;
+    document.getElementById('modal-ingredients').innerHTML = d.ingredients.length
+      ? d.ingredients.map(ing => `<span class="tag">${escHtml(ing)}</span>`).join('')
+      : '<span class="no-data">（無食材資料）</span>';
+    document.getElementById('modal-steps').innerHTML = d.steps.length
+      ? d.steps.map((s, i) => `
+          <li>
+            <span class="step-num">${i + 1}</span>
+            <span>${escHtml(s)}</span>
+          </li>`).join('')
+      : '<li class="no-data">（無步驟資料）</li>';
+    document.getElementById('modal-overlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    document.getElementById('modal-overlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('modal-overlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  // ── Tab 切換 ───────────────────────────────────
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-menu').classList.toggle('active', tab === 'menu');
+    document.getElementById('tab-prep').classList.toggle('active', tab === 'prep');
+  }
+
+  // ── 工具 ───────────────────────────────────────
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showError(msg) {
+    const html = `<div class="error-box">
+      <strong>⚠ 載入失敗</strong><br>${msg}
+      <code>${msg}</code>
+    </div>`;
+    document.getElementById('menu-loading').innerHTML = html;
+    document.getElementById('prep-loading').innerHTML = html;
+  }
+
+  // ── 初始化 ─────────────────────────────────────
+  async function init() {
+    try {
+      const csv = await fetchSheetData();
+      dishes = parseCSV(csv);
+      document.getElementById('menu-loading').style.display = 'none';
+      document.getElementById('prep-loading').style.display = 'none';
+      renderMenu();
+      renderPrep();
+    } catch (err) {
+      showError(err.message);
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
