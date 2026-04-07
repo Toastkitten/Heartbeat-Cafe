@@ -438,8 +438,8 @@
         // 欄位對應：A=名稱 B=頁面 C=類別 D-J=材料1-7 K-AA=步驟1-17
         const page        = cols[1] || '';
         const category    = cols[2] || '未分類';
-        const ingredients = cols.slice(3, 10).filter(Boolean);  // D–J
-        const steps       = cols.slice(10, 27).filter(Boolean); // K–AA
+        const ingredients = cols.slice(3, 15).filter(Boolean);  // D–O
+        const steps       = cols.slice(15, 32).filter(Boolean); // P–AF
         return { name, page, category, ingredients, steps };
       })
       .filter(Boolean);
